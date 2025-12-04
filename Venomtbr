@@ -1,0 +1,111 @@
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local LocalPlayer = Players.LocalPlayer
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+
+local ShopData = {
+    [1] = {Name = "House 1", Price = 100, ModelName = "House1"},
+    [2] = {Name = "Car 1", Price = 50, ModelName = "Car1"},
+    [3] = {Name = "Accessory 1", Price = 25, ModelName = "Accessory1"}
+}
+
+local ShopFrame = Instance.new("Frame")
+ShopFrame.Name = "ShopFrame"
+ShopFrame.Size = UDim2.new(0.5, 0, 0.7, 0)
+ShopFrame.Position = UDim2.new(0.25, 0, 0.15, 0)
+ShopFrame.BackgroundColor3 = Color3.new(0.2, 0.2, 0.2)
+ShopFrame.BorderSizePixel = 0
+ShopFrame.Parent = PlayerGui
+ShopFrame.Visible = false
+
+local TitleLabel = Instance.new("TextLabel")
+TitleLabel.Name = "TitleLabel"
+TitleLabel.Size = UDim2.new(1, 0, 0.1, 0)
+TitleLabel.Position = UDim2.new(0, 0, 0, 0)
+TitleLabel.BackgroundColor3 = Color3.new(0.3, 0.3, 0.3)
+TitleLabel.TextColor3 = Color3.new(1, 1, 1)
+TitleLabel.Text = "Brookhaven Shop"
+TitleLabel.TextScaled = true
+TitleLabel.BorderSizePixel = 0
+TitleLabel.Parent = ShopFrame
+
+local CloseButton = Instance.new("TextButton")
+CloseButton.Name = "CloseButton"
+CloseButton.Size = UDim2.new(0.1, 0, 0.1, 0)
+CloseButton.Position = UDim2.new(0.9, 0, 0, 0)
+CloseButton.BackgroundColor3 = Color3.new(0.8, 0.2, 0.2)
+CloseButton.TextColor3 = Color3.new(1, 1, 1)
+CloseButton.Text = "X"
+CloseButton.TextScaled = true
+CloseButton.BorderSizePixel = 0
+CloseButton.Parent = ShopFrame
+CloseButton.MouseButton1Click:Connect(function()
+    ShopFrame.Visible = false
+end)
+
+local ItemsFrame = Instance.new("Frame")
+ItemsFrame.Name = "ItemsFrame"
+ItemsFrame.Size = UDim2.new(0.9, 0, 0.8, 0)
+ItemsFrame.Position = UDim2.new(0.05, 0, 0.15, 0)
+ItemsFrame.BackgroundColor3 = Color3.new(0.1, 0.1, 0.1)
+ItemsFrame.BorderSizePixel = 0
+ItemsFrame.Parent = ShopFrame
+ItemsFrame.LayoutOrder = 1
+
+local ScrollingFrame = Instance.new("ScrollingFrame")
+ScrollingFrame.Name = "ScrollingFrame"
+ScrollingFrame.Size = UDim2.new(1, 0, 1, 0)
+ScrollingFrame.Position = UDim2.new(0, 0, 0, 0)
+ScrollingFrame.BackgroundColor3 = Color3.new(0.1, 0.1, 0.1)
+ScrollingFrame.BorderSizePixel = 0
+ScrollingFrame.Parent = ItemsFrame
+ScrollingFrame.CanvasSize = UDim2.new(0,0,0,0)
+
+local UIListLayout = Instance.new("UIListLayout")
+UIListLayout.Parent = ScrollingFrame
+UIListLayout.Padding = UDim.new(0, 5)
+UIListLayout.SortOrder = Enum.SortOrder.LayoutOrder
+
+local function CreateShopItem(itemData, index)
+    local ItemButton = Instance.new("TextButton")
+    ItemButton.Name = "ItemButton_" .. index
+    ItemButton.Size = UDim2.new(0.95, 0, 0.2, 0)
+    ItemButton.BackgroundColor3 = Color3.new(0.4, 0.4, 0.4)
+    ItemButton.TextColor3 = Color3.new(1, 1, 1)
+    ItemButton.Text = itemData.Name .. " - $" .. itemData.Price
+    ItemButton.TextScaled = true
+    ItemButton.BorderSizePixel = 0
+	ItemButton.LayoutOrder = index
+    ItemButton.Parent = ScrollingFrame
+
+    ItemButton.MouseButton1Click:Connect(function()
+        local PlayerMoney = LocalPlayer:WaitForChild("leaderstats"):WaitForChild("Money")
+        if PlayerMoney.Value >= itemData.Price then
+            PlayerMoney.Value = PlayerMoney.Value - itemData.Price
+            local Model = ReplicatedStorage:FindFirstChild(itemData.ModelName)
+            if Model then
+                local NewModel = Model:Clone()
+                NewModel.Parent = workspace
+                NewModel:MoveTo(LocalPlayer.Character.HumanoidRootPart.Position + Vector3.new(5,0,0))
+            else
+                warn("Model not found:", itemData.ModelName)
+            end
+        else
+            warn("Not enough money to purchase:", itemData.Name)
+        end
+    end)
+end
+
+for i, itemData in pairs(ShopData) do
+    CreateShopItem(itemData, i)
+end
+
+UserInputService.InputBegan:Connect(function(input, gameProcessedEvent)
+    if not gameProcessedEvent then
+        if input.KeyCode == Enum.KeyCode.E then
+            ShopFrame.Visible = not ShopFrame.Visible
+        end
+    end
+end)
